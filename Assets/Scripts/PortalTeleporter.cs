@@ -12,6 +12,7 @@ public class PortalTeleporter : MonoBehaviour
     [SerializeField] private PortalVisualEffect visualEffect;
     [SerializeField] private PortalTransitionEffect transitionEffect;
     [SerializeField] private WorldReconstructionManager reconstructionManager;
+    [SerializeField] private PortalAreaManager areaManager;
 
     private static readonly Dictionary<int, float> NextAllowedTeleportTimeByPlayer = new Dictionary<int, float>();
     private static readonly HashSet<int> PlayersInTeleportSequence = new HashSet<int>();
@@ -32,6 +33,19 @@ public class PortalTeleporter : MonoBehaviour
         // Портал должен быть триггером, иначе OnTriggerEnter не будет работать как точка перехода.
         Collider portalCollider = GetComponent<Collider>();
         portalCollider.isTrigger = true;
+
+        if (areaManager == null)
+        {
+            areaManager = FindFirstObjectByType<PortalAreaManager>();
+        }
+    }
+
+    private void OnEnable()
+    {
+        if (areaManager == null)
+        {
+            areaManager = FindFirstObjectByType<PortalAreaManager>();
+        }
     }
 
     private void OnTriggerEnter(Collider other)
@@ -85,6 +99,7 @@ public class PortalTeleporter : MonoBehaviour
             {
                 if (playerCollider != null)
                 {
+                    if (areaManager != null) areaManager.PrepareDestination(targetPoint);
                     TeleportPlayer(playerCollider);
                     teleported = true;
                     reconstructionStarted = StartWorldReconstruction();
@@ -93,6 +108,7 @@ public class PortalTeleporter : MonoBehaviour
         }
         else if (playerCollider != null)
         {
+            if (areaManager != null) areaManager.PrepareDestination(targetPoint);
             TeleportPlayer(playerCollider);
             teleported = true;
             if (reconstructionManager != null)
@@ -123,6 +139,13 @@ public class PortalTeleporter : MonoBehaviour
         }
 
         PlayersInTeleportSequence.Remove(playerId);
+
+        // Final state switch happens last because this component belongs to the source area.
+        // Deactivating it earlier would stop the coroutine before cleanup and control restoration.
+        if (teleported && areaManager != null)
+        {
+            areaManager.KeepOnlyDestination(targetPoint);
+        }
     }
 
     private bool IsOnCooldown(int playerId)

@@ -7,6 +7,7 @@ Shader "Custom/PortalStylizedEnvironment"
         _Smoothness ("Smoothness", Range(0, 1)) = 0.25
         _Metallic ("Metallic", Range(0, 1)) = 0
         [HDR]_EmissionColor ("Emission Color", Color) = (0, 0, 0, 0)
+        _EmissionMap ("Emission Map", 2D) = "white" {}
         _ReconstructionInfluence ("Reconstruction Influence", Range(0, 1)) = 1
     }
 
@@ -44,6 +45,8 @@ Shader "Custom/PortalStylizedEnvironment"
 
             TEXTURE2D(_BaseMap);
             SAMPLER(sampler_BaseMap);
+            TEXTURE2D(_EmissionMap);
+            SAMPLER(sampler_EmissionMap);
 
             CBUFFER_START(UnityPerMaterial)
                 half4 _BaseColor;
@@ -128,7 +131,8 @@ Shader "Custom/PortalStylizedEnvironment"
                 LIGHT_LOOP_END
                 #endif
 
-                half3 litColor = sampled.rgb * lighting + _EmissionColor.rgb;
+                half3 emission = SAMPLE_TEXTURE2D(_EmissionMap, sampler_EmissionMap, input.uv).rgb * _EmissionColor.rgb;
+                half3 litColor = sampled.rgb * lighting + emission;
 
                 float frontWidth = max(_WorldReconstructionFrontWidth, 0.001);
                 float radius = max(_WorldReconstructionRadius, 0.0);

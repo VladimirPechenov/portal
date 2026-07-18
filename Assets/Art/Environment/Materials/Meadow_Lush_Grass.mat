@@ -7,7 +7,7 @@ Material:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: Meadow_Leaves_DeepGreen
+  m_Name: Meadow_Lush_Grass
   m_Shader: {fileID: 4800000, guid: a291ac3ede7c2e6498d25b86f05e57a1, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
@@ -27,13 +27,17 @@ Material:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _EmissionMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
     - _Metallic: 0
     - _ReconstructionInfluence: 1
     - _Smoothness: 0.18
     m_Colors:
-    - _BaseColor: {r: 0.055, g: 0.3, b: 0.09, a: 1}
+    - _BaseColor: {r: 0.18, g: 0.48, b: 0.12, a: 1}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

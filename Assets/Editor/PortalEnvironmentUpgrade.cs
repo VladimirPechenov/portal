@@ -9,10 +9,10 @@ using UnityEngine.Rendering.Universal;
 
 public static class PortalEnvironmentUpgrade
 {
-    private const string GeneratedRoot = "Assets/Art/Generated";
-    private const string MeshFolder = GeneratedRoot + "/Meshes";
-    private const string MaterialFolder = GeneratedRoot + "/Materials";
-    private const string ProfileFolder = GeneratedRoot + "/Profiles";
+    private const string EnvironmentArtRoot = "Assets/Art/Environment";
+    private const string MeshFolder = EnvironmentArtRoot + "/Meshes";
+    private const string MaterialFolder = EnvironmentArtRoot + "/Materials";
+    private const string ProfileFolder = EnvironmentArtRoot + "/Profiles";
     private const string SketchfabPortalPath = "Assets/ThirdParty/Sketchfab/MagicPortal/Sketchfab_MagicPortal/scene.gltf";
     private const string SketchfabCrystalPath = "Assets/ThirdParty/Sketchfab/CrystalCluster/Sketchfab_CrystalCluster/scene.gltf";
     private const string SketchfabMushroomPath = "Assets/ThirdParty/Sketchfab/GlowMushroom/Sketchfab_GlowMushroom/scene.gltf";
@@ -76,16 +76,28 @@ public static class PortalEnvironmentUpgrade
         DisableLegacyMeadow(meadowLocation);
         DisableLegacyCavern(cavernLocation, art);
 
-        Transform meadowRoot = CreateFreshRoot(meadowLocation.transform, "VisualUpgrade_Meadow", Vector3.zero);
-        Transform cavernRoot = CreateFreshRoot(cavernLocation.transform, "VisualUpgrade_Cavern", new Vector3(130f, 0f, 0f));
+        Transform meadowRoot = meadowLocation.transform.Find("VisualUpgrade_Meadow");
+        if (meadowRoot == null)
+        {
+            meadowRoot = CreateFreshRoot(meadowLocation.transform, "VisualUpgrade_Meadow", Vector3.zero);
+            BuildMeadow(meadowRoot, art);
+        }
 
-        BuildMeadow(meadowRoot, art);
-        BuildCavern(cavernRoot, art);
-        UpgradePortal(portalA.transform, art, true);
-        UpgradePortal(portalB.transform, art, false);
+        Transform cavernRoot = cavernLocation.transform.Find("VisualUpgrade_Cavern");
+        if (cavernRoot == null)
+        {
+            cavernRoot = CreateFreshRoot(cavernLocation.transform, "VisualUpgrade_Cavern", new Vector3(130f, 0f, 0f));
+            BuildCavern(cavernRoot, art);
+        }
+
+        if (portalA.transform.Find("Portal_Art_Upgrade") == null) UpgradePortal(portalA.transform, art, true);
+        if (portalB.transform.Find("Portal_Art_Upgrade") == null) UpgradePortal(portalB.transform, art, false);
+        CleanupPortalVisuals(portalA.transform, art);
+        CleanupPortalVisuals(portalB.transform, art);
         ConfigureSceneLighting(meadowRoot, cavernRoot);
         ConfigurePostProcessing(meadowRoot, cavernRoot);
         TunePortalEffects(portalA, portalB);
+        ConfigureAreaManager(meadowLocation, cavernLocation);
 
         Camera mainCamera = Camera.main;
         if (mainCamera != null)
@@ -103,10 +115,10 @@ public static class PortalEnvironmentUpgrade
     private static void EnsureFolders()
     {
         EnsureFolder("Assets", "Art");
-        EnsureFolder("Assets/Art", "Generated");
-        EnsureFolder(GeneratedRoot, "Meshes");
-        EnsureFolder(GeneratedRoot, "Materials");
-        EnsureFolder(GeneratedRoot, "Profiles");
+        EnsureFolder("Assets/Art", "Environment");
+        EnsureFolder(EnvironmentArtRoot, "Meshes");
+        EnsureFolder(EnvironmentArtRoot, "Materials");
+        EnsureFolder(EnvironmentArtRoot, "Profiles");
     }
 
     private static void EnsureFolder(string parent, string child)
@@ -276,7 +288,6 @@ public static class PortalEnvironmentUpgrade
                 position, Quaternion.Euler(0f, Range(random, 0f, 360f), 0f), new Vector3(0.48f, 0.22f, 0.62f) * Range(random, 0.75f, 1.25f), false);
         }
 
-        AddSketchfabMeadowDetails(root);
     }
 
     private static void BuildCavern(Transform root, ArtAssets art)
@@ -357,6 +368,7 @@ public static class PortalEnvironmentUpgrade
                 new Vector3(1.55f, 0.16f, 0.78f), false);
         }
 
+        BuildCavernEnclosure(root, art, random);
         AddSketchfabCavernDetails(root);
     }
 
@@ -455,18 +467,33 @@ public static class PortalEnvironmentUpgrade
             }
         }
 
-        Material runeMaterial = cyan ? art.runeCyan : art.runeOrange;
-        for (int i = 0; i < 7; i++)
-        {
-            float angle = Mathf.Lerp(26f, 154f, i / 6f) * Mathf.Deg2Rad;
-            Vector3 position = new Vector3(Mathf.Cos(angle) * 1.5f, 2.95f + Mathf.Sin(angle) * 1.25f, -0.34f);
-            CreateMeshObject("Glowing_Rune", root, art.crystal, runeMaterial, position,
-                Quaternion.Euler(90f, 0f, -angle * Mathf.Rad2Deg), new Vector3(0.12f, 0.11f, 0.12f), false,
-                ShadowCastingMode.Off, false);
-        }
-
         AddPointLight(cyan ? "Portal_Cyan_Light" : "Portal_Orange_Light", root, new Vector3(0f, 2.1f, -0.2f),
             cyan ? new Color(0.05f, 0.75f, 1f) : new Color(1f, 0.22f, 0.035f), 4.5f, 9f);
+    }
+
+    private static void CleanupPortalVisuals(Transform portal, ArtAssets art)
+    {
+        SetLegacyPortalFrameVisible(portal, false);
+
+        Transform particles = portal.Find(portal.name + "_EnergyParticles");
+        if (particles != null) particles.gameObject.SetActive(false);
+
+        Transform artRoot = portal.Find("Portal_Art_Upgrade");
+        if (artRoot != null)
+        {
+            List<GameObject> obsoleteRunes = new List<GameObject>();
+            foreach (Transform child in artRoot.GetComponentsInChildren<Transform>(true))
+                if (child.name == "Glowing_Rune") obsoleteRunes.Add(child.gameObject);
+            foreach (GameObject rune in obsoleteRunes) UnityEngine.Object.DestroyImmediate(rune);
+        }
+
+        Transform glowSurface = portal.Find(portal.name + "_Glow_Surface");
+        if (glowSurface != null)
+        {
+            MeshFilter filter = glowSurface.GetComponent<MeshFilter>();
+            if (filter != null) filter.sharedMesh = art.portalDisc;
+            glowSurface.localScale = Vector3.one;
+        }
     }
 
     private static void SetLegacyPortalFrameVisible(Transform portal, bool visible)
@@ -474,26 +501,40 @@ public static class PortalEnvironmentUpgrade
         foreach (Transform child in portal)
         {
             if (!child.name.EndsWith("_Frame", StringComparison.Ordinal)) continue;
-            Renderer renderer = child.GetComponent<Renderer>();
-            if (renderer != null) renderer.enabled = visible;
+            child.gameObject.SetActive(visible);
         }
     }
 
-    private static void AddSketchfabMeadowDetails(Transform root)
+    private static void BuildCavernEnclosure(Transform root, ArtAssets art, System.Random random)
     {
-        Vector3[] positions =
-        {
-            new Vector3(-4.8f, 0f, -9.2f), new Vector3(5.6f, 0f, -6.4f),
-            new Vector3(-6.7f, 0f, -1.3f), new Vector3(6.3f, 0f, 1.4f),
-            new Vector3(-5.2f, 0f, 7.1f), new Vector3(5.4f, 0f, 8.5f)
-        };
+        GameObject backingWall = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        backingWall.name = "Cavern_Front_Wall_Solid";
+        backingWall.transform.SetParent(root, false);
+        backingWall.transform.localPosition = new Vector3(0f, 4f, -17.15f);
+        backingWall.transform.localScale = new Vector3(34f, 8.4f, 1.1f);
+        backingWall.isStatic = true;
+        MeshRenderer backingRenderer = backingWall.GetComponent<MeshRenderer>();
+        backingRenderer.sharedMaterial = art.cavernStoneDark;
+        backingRenderer.shadowCastingMode = ShadowCastingMode.On;
+        backingRenderer.receiveShadows = true;
 
-        for (int i = 0; i < positions.Length; i++)
+        const int columns = 11;
+        for (int row = 0; row < 2; row++)
         {
-            Vector3 position = positions[i];
-            position.y = MeadowHeight(position.x, position.z);
-            CreateSketchfabDecoration(SketchfabMushroomPath, "Sketchfab_Glow_Mushroom_" + i.ToString("00"), root,
-                position, Quaternion.Euler(0f, 31f + i * 57f, 0f), 0.85f + (i % 3) * 0.18f, true);
+            for (int i = 0; i < columns; i++)
+            {
+                float x = -16f + i * 3.2f;
+                float y = row == 0 ? 3.0f : 7.0f;
+                Vector3 scale = row == 0
+                    ? new Vector3(2.35f, 4.8f, 2.2f)
+                    : new Vector3(2.45f, 3.6f, 2.15f);
+                CreateMeshObject("Cavern_Front_Wall_" + row + "_" + i.ToString("00"), root,
+                    art.rocks[(i + row * 3) % art.rocks.Length],
+                    row == 0 && i % 2 == 0 ? art.cavernStone : art.cavernStoneDark,
+                    new Vector3(x, y, -16.65f + Range(random, -0.28f, 0.28f)),
+                    Quaternion.Euler(Range(random, -7f, 7f), Range(random, -18f, 18f), Range(random, -6f, 6f)),
+                    scale * Range(random, 0.92f, 1.08f), true);
+            }
         }
     }
 
@@ -565,6 +606,12 @@ public static class PortalEnvironmentUpgrade
             renderer.shadowCastingMode = ShadowCastingMode.On;
             renderer.receiveShadows = receiveShadows;
             renderer.lightProbeUsage = LightProbeUsage.BlendProbes;
+
+            Material[] sourceMaterials = renderer.sharedMaterials;
+            Material[] waveMaterials = new Material[sourceMaterials.Length];
+            for (int i = 0; i < sourceMaterials.Length; i++)
+                waveMaterials[i] = CreateWaveCompatibleMaterial(sourceMaterials[i]);
+            renderer.sharedMaterials = waveMaterials;
         }
 
         float sourceHeight;
@@ -573,8 +620,83 @@ public static class PortalEnvironmentUpgrade
         GetSketchfabSourceBounds(assetPath, out sourceHeight, out sourceCenter, out sourceMinY);
         float scale = targetHeight / sourceHeight;
         instance.transform.localScale = Vector3.one * scale;
-        instance.transform.localPosition = new Vector3(-sourceCenter.x * scale, -sourceMinY * scale, sourceCenter.z * scale);
+        float floorSink = assetPath == SketchfabCrystalPath ? 0.22f : 0f;
+        instance.transform.localPosition = new Vector3(-sourceCenter.x * scale, -sourceMinY * scale - floorSink, sourceCenter.z * scale);
         return true;
+    }
+
+    private static void ConfigureAreaManager(GameObject meadowLocation, GameObject cavernLocation)
+    {
+        PortalAreaManager manager = UnityEngine.Object.FindFirstObjectByType<PortalAreaManager>();
+        if (manager == null)
+        {
+            GameObject managerObject = new GameObject("Portal_Area_Manager");
+            manager = managerObject.AddComponent<PortalAreaManager>();
+        }
+
+        SerializedObject serialized = new SerializedObject(manager);
+        SerializedProperty areas = serialized.FindProperty("areas");
+        areas.arraySize = 2;
+        areas.GetArrayElementAtIndex(0).objectReferenceValue = meadowLocation;
+        areas.GetArrayElementAtIndex(1).objectReferenceValue = cavernLocation;
+        serialized.FindProperty("initialArea").objectReferenceValue = meadowLocation;
+        serialized.ApplyModifiedPropertiesWithoutUndo();
+
+        foreach (PortalTeleporter teleporter in UnityEngine.Object.FindObjectsByType<PortalTeleporter>(
+            FindObjectsInactive.Include, FindObjectsSortMode.None))
+        {
+            SerializedObject teleporterSettings = new SerializedObject(teleporter);
+            teleporterSettings.FindProperty("areaManager").objectReferenceValue = manager;
+            teleporterSettings.ApplyModifiedPropertiesWithoutUndo();
+        }
+    }
+
+    private static Material CreateWaveCompatibleMaterial(Material source)
+    {
+        if (source == null) return null;
+        if (source.shader != null && source.shader.name == "Custom/PortalStylizedEnvironment") return source;
+
+        Shader shader = Shader.Find("Custom/PortalStylizedEnvironment");
+        if (shader == null) return source;
+
+        string safeName = SanitizeAssetName(source.name);
+        string path = MaterialFolder + "/Sketchfab_" + safeName + ".mat";
+        Material material = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (material == null)
+        {
+            material = new Material(shader);
+            AssetDatabase.CreateAsset(material, path);
+        }
+        else material.shader = shader;
+
+        Color baseColor = source.HasProperty("baseColorFactor") ? source.GetColor("baseColorFactor") : Color.white;
+        Texture baseMap = source.HasProperty("baseColorTexture") ? source.GetTexture("baseColorTexture") : null;
+        Color emission = source.HasProperty("emissiveFactor") ? source.GetColor("emissiveFactor") : Color.black;
+        Texture emissionMap = source.HasProperty("emissiveTexture") ? source.GetTexture("emissiveTexture") : null;
+        float metallic = source.HasProperty("metallicFactor") ? source.GetFloat("metallicFactor") : 0f;
+        float roughness = source.HasProperty("roughnessFactor") ? source.GetFloat("roughnessFactor") : 0.75f;
+
+        material.SetColor("_BaseColor", baseColor);
+        material.SetTexture("_BaseMap", baseMap);
+        material.SetColor("_EmissionColor", emission);
+        material.SetTexture("_EmissionMap", emissionMap);
+        material.SetFloat("_Metallic", metallic);
+        material.SetFloat("_Smoothness", 1f - Mathf.Clamp01(roughness));
+        material.SetFloat("_ReconstructionInfluence", 1f);
+        if (baseMap != null)
+        {
+            material.SetTextureScale("_BaseMap", source.GetTextureScale("baseColorTexture"));
+            material.SetTextureOffset("_BaseMap", source.GetTextureOffset("baseColorTexture"));
+        }
+        EditorUtility.SetDirty(material);
+        return material;
+    }
+
+    private static string SanitizeAssetName(string value)
+    {
+        foreach (char invalid in System.IO.Path.GetInvalidFileNameChars())
+            value = value.Replace(invalid, '_');
+        return value.Replace(' ', '_');
     }
 
     private static void GetSketchfabSourceBounds(string assetPath, out float height, out Vector3 center, out float minY)
@@ -812,7 +934,15 @@ public static class PortalEnvironmentUpgrade
 
     private static void DisableLegacyMeadow(GameObject location)
     {
-        SetInactiveByPrefix(location.transform, "Meadow_Tree_", "Grass_Clump_", "TeleportPoint_A_VisualMarker");
+        SetInactiveByPrefix(location.transform, "Grass_Clump_", "TeleportPoint_A_VisualMarker");
+        foreach (Transform child in location.GetComponentsInChildren<Transform>(true))
+        {
+            if (child.name.StartsWith("Meadow_Tree_", StringComparison.Ordinal) &&
+                !child.name.StartsWith("Meadow_Tree_Upgraded_", StringComparison.Ordinal))
+            {
+                child.gameObject.SetActive(false);
+            }
+        }
         DisableRendererAndCollider(location.transform, "Meadow_Ground", true);
         DisableRendererAndCollider(location.transform, "Meadow_Dirt_Path_To_Portal", true);
     }

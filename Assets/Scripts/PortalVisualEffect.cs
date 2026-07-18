@@ -25,9 +25,6 @@ public class PortalVisualEffect : MonoBehaviour
     [SerializeField] private float opacity = 0.85f;
     [SerializeField] private float activationDuration = 0.35f;
     [SerializeField] private float fadeOutDuration = 0.45f;
-    [SerializeField] private float idlePulseAmount = 0.04f;
-    [SerializeField] private float idlePulseSpeed = 2.2f;
-    [SerializeField] private float activeScalePulseAmount = 0.08f;
     [SerializeField] private float idleParticleRate = 22f;
     [SerializeField] private float activeParticleRate = 90f;
     [SerializeField] private float idleParticleSimulationSpeed = 1f;
@@ -36,7 +33,6 @@ public class PortalVisualEffect : MonoBehaviour
 
     private MaterialPropertyBlock propertyBlock;
     private Coroutine fadeRoutine;
-    private Vector3 initialVisualScale;
     private float activationProgress;
 
     public float ActivationDuration
@@ -63,25 +59,7 @@ public class PortalVisualEffect : MonoBehaviour
             energyParticles = GetComponentsInChildren<ParticleSystem>();
         }
 
-        if (visualRoot != null)
-        {
-            initialVisualScale = visualRoot.localScale;
-        }
-
         ApplyProperties(0f);
-    }
-
-    private void Update()
-    {
-        // Лёгкая пульсация делает портал заметным даже до активации.
-        if (visualRoot == null)
-        {
-            return;
-        }
-
-        float scalePulseAmount = Mathf.Lerp(idlePulseAmount, activeScalePulseAmount, activationProgress);
-        float pulse = 1f + Mathf.Sin(Time.time * idlePulseSpeed) * scalePulseAmount;
-        visualRoot.localScale = initialVisualScale * pulse;
     }
 
     public IEnumerator PlayActivation()

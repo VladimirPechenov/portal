@@ -7,7 +7,7 @@ Material:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: Crystal_ArcBlue
+  m_Name: Meadow_Leaves_GoldenGreen
   m_Shader: {fileID: 4800000, guid: a291ac3ede7c2e6498d25b86f05e57a1, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
@@ -27,13 +27,17 @@ Material:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _EmissionMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _Metallic: 0.1
+    - _Metallic: 0
     - _ReconstructionInfluence: 1
-    - _Smoothness: 0.72
+    - _Smoothness: 0.22
     m_Colors:
-    - _BaseColor: {r: 0.08, g: 0.52, b: 0.95, a: 1}
-    - _EmissionColor: {r: 0.08, g: 1.3, b: 2.8, a: 1}
+    - _BaseColor: {r: 0.24, g: 0.62, b: 0.13, a: 1}
+    - _EmissionColor: {r: 0.01, g: 0.035, b: 0.005, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
