@@ -144,6 +144,11 @@ public class PortalTeleporter : MonoBehaviour
         // Deactivating it earlier would stop the coroutine before cleanup and control restoration.
         if (teleported && areaManager != null)
         {
+            if (visualEffect != null)
+            {
+                visualEffect.ResetVisualState();
+            }
+
             areaManager.KeepOnlyDestination(targetPoint);
         }
     }

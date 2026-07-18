@@ -62,6 +62,20 @@ public class PortalVisualEffect : MonoBehaviour
         ApplyProperties(0f);
     }
 
+    private void OnEnable()
+    {
+        // Areas are reused instead of reloaded, so a portal must always return
+        // with its idle shader parameters after its area is enabled again.
+        ResetVisualState();
+    }
+
+    private void OnDisable()
+    {
+        // Disabling an area stops its coroutines. Reset synchronously so a
+        // partially completed fade cannot remain stored in MaterialPropertyBlock.
+        ResetVisualState();
+    }
+
     public IEnumerator PlayActivation()
     {
         if (fadeRoutine != null)
@@ -101,6 +115,22 @@ public class PortalVisualEffect : MonoBehaviour
         }
 
         fadeRoutine = StartCoroutine(FadeOutRoutine());
+    }
+
+    public void ResetVisualState()
+    {
+        if (fadeRoutine != null)
+        {
+            if (isActiveAndEnabled)
+            {
+                StopCoroutine(fadeRoutine);
+            }
+
+            fadeRoutine = null;
+        }
+
+        activationProgress = 0f;
+        ApplyProperties(0f);
     }
 
     private IEnumerator FadeOutRoutine()
